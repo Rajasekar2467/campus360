@@ -153,9 +153,48 @@ if (roomCount === 0) {
     'FAC-101', 'Dr. Ramesh Kumar', 'ramesh.k@example.edu', 'Professor', 'Computer Science & Engineering', 'admin123'
   );
 
-  db.prepare('INSERT INTO classroom_students (classroomId, semester, section, name, usn) VALUES (?, ?, ?, ?, ?)').run(
-    'CR-101', 3, 'C', 'Sai Charan Reddy YS', '1VE25CS142'
+  const firstNames = [
+    'Sai Charan', 'Aarav', 'Aditi', 'Akash', 'Ananya', 'Arjun', 'Bhavana', 'Chetan', 'Deepika', 'Darshan',
+    'Divya', 'Gautam', 'Harshitha', 'Karthik', 'Kavya', 'Kiran', 'Lakshmi', 'Manoj', 'Meghana', 'Nikhil',
+    'Nithya', 'Pranav', 'Priya', 'Rahul', 'Rakshitha', 'Rohan', 'Sanjana', 'Siddharth', 'Sneha', 'Varun'
+  ];
+  const lastNames = [
+    'Reddy YS', 'Sharma', 'Rao', 'Nair', 'Patel', 'Kulkarni', 'Gowda', 'Shetty', 'Kumar', 'Verma',
+    'Iyer', 'Menon', 'Hegde', 'Bhat', 'Joshi', 'Desai', 'Murthy', 'Naidu', 'Choudhary', 'Sinha',
+    'Mishra', 'Gupta', 'Pillai', 'Das', 'Subramanian', 'Prasad', 'Ramesh', 'Suresh', 'Mahesh', 'Venkatesh'
+  ];
+
+  const allRooms = db.prepare('SELECT id FROM classrooms').all();
+  const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
+  const sections = ['A', 'B', 'C'];
+
+  const insStudent = db.prepare(
+    'INSERT OR IGNORE INTO classroom_students (classroomId, semester, section, name, usn) VALUES (?, ?, ?, ?, ?)'
   );
+
+  db.exec('BEGIN');
+  try {
+    for (const room of allRooms) {
+      for (const sem of semesters) {
+        const batchYear = sem <= 2 ? '26' : sem <= 4 ? '25' : sem <= 6 ? '24' : '23';
+        for (const sec of sections) {
+          const secOffset = sec === 'A' ? 1 : sec === 'B' ? 61 : 142;
+          for (let i = 0; i < 30; i++) {
+            const name = i === 0
+              ? `${firstNames[0]} ${lastNames[0]}`
+              : `${firstNames[i]} ${lastNames[(i + sem + sec.charCodeAt(0)) % lastNames.length]}`;
+            const roll = String(secOffset + i).padStart(3, '0');
+            const usn = `1VE${batchYear}CS${roll}`;
+            insStudent.run(room.id, sem, sec, name, usn);
+          }
+        }
+      }
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
 }
 
 module.exports = db;
